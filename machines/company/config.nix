@@ -17,6 +17,7 @@
     ./network.nix
     ./services.nix
     ./github-runners.nix
+    ../../modules/nixos/networking/pgyvpn/default.nix
     ../../profiles/desktop.nix
   ];
 

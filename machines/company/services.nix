@@ -27,6 +27,13 @@ in
     tailscale = {
       enable = true;
     };
+    pgyvpn = {
+      enable = true;
+      usernameFile = config.sops.secrets.pgyvpnUsername.path;
+      passwordFile = config.sops.secrets.pgyvpnPassword.path;
+      # CLI 以 maiko 身份运行时需要能写 /var/log/oray/pgyvpn
+      logOwner = "maiko";
+    };
     # Remote desktop is provided by maiko.remote-desktop (KRDP) in
     # profiles/desktop.nix. Do not enable services.gnome.gnome-remote-desktop
     # here: GNOME's remote desktop competes with KRDP for port 3389, and the
@@ -154,15 +161,28 @@ in
     oomd.enable = false;
   };
 
-  sops.secrets.zerotierNetworks = {
-    sopsFile = ../../secrets/network_bridges.yaml;
-    key = "zerotier/networks";
-  };
+  sops.secrets = {
+    zerotierNetworks = {
+      sopsFile = ../../secrets/network_bridges.yaml;
+      key = "zerotier/networks";
+    };
 
-  # randamu 的 pixiv refresh token，通过 systemd LoadCredential 注入服务
-  sops.secrets.pixivRefreshToken = {
-    sopsFile = ../../secrets/randamu.yaml;
-    key = "pixiv_refresh_token";
+    # randamu 的 pixiv refresh token，通过 systemd LoadCredential 注入服务
+    pixivRefreshToken = {
+      sopsFile = ../../secrets/randamu.yaml;
+      key = "pixiv_refresh_token";
+    };
+
+    # 蒲公英组网成员的 UID/密码，用于开机自动登录；用
+    # `sops secrets/pgyvpn.yaml` 填写（默认值是 CHANGEME，登录服务会跳过）。
+    pgyvpnUsername = {
+      sopsFile = ../../secrets/pgyvpn.yaml;
+      key = "username";
+    };
+    pgyvpnPassword = {
+      sopsFile = ../../secrets/pgyvpn.yaml;
+      key = "password";
+    };
   };
 
   users.users.maiko.extraGroups = [
