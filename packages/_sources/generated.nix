@@ -8,10 +8,10 @@
 {
   dsh = {
     pname = "dsh";
-    version = "0.2.2-rc.1";
+    version = "0.2.2-rc.5";
     src = fetchurl {
-      url = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.2-rc.1.tgz";
-      sha256 = "sha256-rSGWiu0DN6MmuFNQeiOzDqy77E1nqwfztv3mm3WxnNY=";
+      url = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.2-rc.5.tgz";
+      sha256 = "sha256-Z9paPEWPRs0njg7satDjpE6Z/RMIfG8RobNiJokApSw=";
     };
   };
   freedownloadmanager = {
@@ -24,18 +24,18 @@
   };
   github-copilot-app = {
     pname = "github-copilot-app";
-    version = "1.4.0";
+    version = "1.5.0";
     src = fetchurl {
-      url = "https://github.com/github/app/releases/download/v1.4.0/GitHub-Copilot-linux-x64.deb";
-      sha256 = "sha256-bTNFKzl3nju7MAXSqqT2/t2nJ0TwkIca/honDiQxhuc=";
+      url = "https://github.com/github/app/releases/download/v1.5.0/GitHub-Copilot-linux-x64.deb";
+      sha256 = "sha256-R0tVgDreodeyjbIM/iXsUVhULqIll5W0S0nTOL+NMsM=";
     };
   };
   magpie-cli = {
     pname = "magpie-cli";
-    version = "0.1.4101";
+    version = "0.1.4938";
     src = fetchurl {
-      url = "https://github.com/yetone/magpie-releases/releases/download/v0.1.4101/magpie-cli-linux-amd64";
-      sha256 = "sha256-Vfbn8TwPpXMusiVQkHKGwE+vikg8WtsLcLeuYXlQjms=";
+      url = "https://github.com/yetone/magpie-releases/releases/download/v0.1.4938/magpie-cli-linux-amd64";
+      sha256 = "sha256-xWK5+y1C3DvAkaK1Tu8pkNcZkJHXgm4lCCo5lhCDykQ=";
     };
   };
   miku-cursors = {

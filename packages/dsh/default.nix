@@ -53,7 +53,7 @@ buildNpmPackage {
   # 我们跳过所有 install 脚本，稍后手动替换 node-addon-require-builtin。
   npmFlags = [ "--ignore-scripts" ];
 
-  npmDepsHash = "sha256-GsDnzprW6Yc9KiOHXmYmQo2Dfgw7GfcGKKarsHV2DTQ=";
+  npmDepsHash = "sha256-s0npe7JqO2/KvbSl7w+V5VhVD302eE+L+/wwt3PZEOU=";
 
   # 替换 node-addon-require-builtin 为我们的自定义构建版本
   # 先运行默认 installPhase (复制 node_modules)，再替换特定模块
