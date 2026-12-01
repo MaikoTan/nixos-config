@@ -19,7 +19,7 @@ in
     power-profiles-daemon.enable = false;
     scx = {
       enable = true;
-      scheduler = "scx_lavd";
+      scheduler = "scx_bpfland";
     };
     zerotierone = {
       enable = true;
