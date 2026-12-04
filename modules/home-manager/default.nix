@@ -15,6 +15,7 @@
     ./vscode/default.nix
     ./fish/default.nix
     ./desktop.nix
+    ./kwin-transparent-tiles.nix
     ./ime.nix
     ./shells.nix
     ./machine.nix

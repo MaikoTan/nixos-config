@@ -1,0 +1,25 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "BucketHeadp65"
+      }
+    ],
+    "Description": "KWin script to make overlapping windows under the focused one transparent. Useful when you want a non opaque window to always have as a background the Desktop wallpaper",
+    "EnabledByDefault": true,
+    "Icon": "preferences-system-windows",
+    "Id": "transparenttiles",
+    "License": "GPL-3.0-or-later",
+    "Name": "Transparent Tiles",
+    "Version": "1.0.1",
+    "Website": "https://store.kde.org/p/2096692/"
+  },
+  "X-KDE-ConfigModule": "kwin/effects/configs/kcm_kwin4_genericscripted",
+  "X-KDE-ParentComponents": [
+    "transparenttiles"
+  ],
+  "X-KDE-PluginKeyword": "transparenttiles",
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}
