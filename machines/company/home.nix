@@ -6,6 +6,9 @@
   maiko.hm.desktop = true;
   maiko.hm.android = true;
 
+  # Wayland/KWin 截图与贴图工具（含守护进程与全局快捷键）
+  programs.statue.enable = true;
+
   programs.gradle.settings = {
     "systemProp.http.proxyHost" = "127.0.0.1";
     "systemProp.http.proxyPort" = "7890";

@@ -83,6 +83,11 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    statue = {
+      url = "github:MaikoTan/statue";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

@@ -10,6 +10,7 @@
   imports = [
     # External
     inputs.plasma-manager.homeModules.plasma-manager
+    inputs.statue.homeManagerModules.default
     # Local feature modules
     ./agents/default.nix
     ./vscode/default.nix
