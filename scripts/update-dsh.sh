@@ -36,6 +36,9 @@ trap 'rm -rf "$tmp"' EXIT
 # npm tarball 只带 package.json，没有 lockfile；必须在解包目录里现场解析
 # 出一份，构建时才能用 npm ci 离线复现。
 echo "==> 下载 tarball 并重建 lockfile"
+# 外层用单引号是为了让内层脚本交给内层 bash 解析而不是外层展开，
+# 此处 SC2016 为误报。
+# shellcheck disable=SC2016
 nix shell nixpkgs#curl nixpkgs#nodejs_22 -c bash -c '
   set -euo pipefail
   curl -fsSL -o "$0/dsh.tgz" "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$1.tgz"
