@@ -27,6 +27,24 @@ in
     tailscale = {
       enable = true;
     };
+    # Self-host RustDesk signal/relay servers. Clients point their ID server
+    # at this machine's Tailscale or Oray_vnc (蒲公英) IP to avoid the official
+    # public servers. openFirewall stays false; tailscale0 is trusted by
+    # maiko.rustdesk and oray_vnc by services.pgyvpn, so both tunnels can reach
+    # the service ports.
+    #
+    # Only the Oray address is advertised as relayHosts. hbbs passes the address
+    # to the controlling client verbatim. Tailscale controllers are on the same
+    # tailnet as the controlled machine, so hole punching succeeds and no relay
+    # is needed. Oray controllers cannot use the controlled machine's tailnet
+    # address, so they must relay through an Oray-reachable address. hbbs and
+    # hbbr listen on 0.0.0.0, so this machine can reach 172.16.0.123 itself.
+    # Update this if Oray reassigns the IP.
+    rustdesk-server = {
+      enable = true;
+      openFirewall = false;
+      signal.relayHosts = [ "172.16.0.123" ];
+    };
     pgyvpn = {
       enable = true;
       usernameFile = config.sops.secrets.pgyvpnUsername.path;

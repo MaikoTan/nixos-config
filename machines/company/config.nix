@@ -19,7 +19,11 @@
     ./github-runners.nix
     ../../modules/nixos/networking/pgyvpn/default.nix
     ../../profiles/desktop.nix
+    ../../modules/nixos/rustdesk/default.nix
   ];
+
+  # RustDesk client: allow phone access over Tailscale.
+  maiko.rustdesk.enable = true;
 
   # Set your time zone.
   time.timeZone = "Asia/Shanghai";
