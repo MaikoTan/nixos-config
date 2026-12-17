@@ -1,6 +1,7 @@
 {
   inputs,
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -11,6 +12,7 @@
     ./agents
     ./magpie.nix
     ./dsh.nix
+    ./paseo.nix
   ];
 
   programs = {
@@ -45,6 +47,12 @@
     dsh = {
       enable = true;
     };
+
+    # Paseo - local daemon + desktop app for remote control from phone
+    paseo = {
+      enable = true;
+      desktop.enable = config.maiko.hm.desktop;
+    };
   };
 
   services = {
@@ -61,6 +69,16 @@
       # 这是 web profile app 自己的 flag（dsh --profile web --help 可见，顶层
       # dsh --help 里没有），所以放在 extraArgs 而不是模块默认值里。
       extraArgs = [ "--no-open" ];
+    };
+
+    # The Paseo daemon only runs on machines with a desktop session, where it
+    # backs the phone remote control.
+    paseo = lib.mkIf config.maiko.hm.desktop {
+      enable = true;
+      # Listen on every interface so the phone can connect directly over
+      # Tailscale or PgyVPN; the password comes from sops.
+      listen = "0.0.0.0:6767";
+      passwordFile = "/run/secrets/rendered/paseo-password.env";
     };
   };
 

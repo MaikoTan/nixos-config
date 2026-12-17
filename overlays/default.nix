@@ -7,6 +7,7 @@
   (import ./miku-cursors.nix)
   (import ./github-copilot-app.nix)
   (import ./dsh.nix)
+  (import ./paseo.nix)
   (import ./node-addon-require-builtin.nix)
   (import ./node-addon-api.nix)
   (import ./kwin-scanout-opacity.nix)

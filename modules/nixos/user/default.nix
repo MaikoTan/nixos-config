@@ -21,6 +21,12 @@ in
       mutableUsers = false;
       users.maiko = {
         isNormalUser = true;
+        # Start the systemd --user manager at boot, independent of any
+        # graphical session. With the Paseo daemon running persistently, the
+        # machine stays remotely controllable from the phone even when nobody
+        # is logged in or the desktop has crashed. The trade-off is that user
+        # services keep running after logout.
+        linger = true;
         extraGroups = lib.mkMerge [
           [ "wheel" ]
           (lib.mkIf config.virtualisation.virtualbox.guest.enable [ "vboxsf" ])

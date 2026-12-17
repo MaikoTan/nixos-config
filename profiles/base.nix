@@ -10,6 +10,7 @@
     ../modules/nixos/user/default.nix
     ../modules/nixos/sops/default.nix
     ../modules/nixos/magpie/default.nix
+    ../modules/nixos/paseo/default.nix
     ../modules/nixos/vscode-server/default.nix
   ];
 
