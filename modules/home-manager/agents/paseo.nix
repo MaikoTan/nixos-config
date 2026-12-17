@@ -136,6 +136,12 @@ in
           RestartSec = "5s";
           Environment = [
             "PATH=${daemonPath}"
+            # agy (Antigravity CLI) only reads its token file when it detects an
+            # SSH session (SSH_CONNECTION/SSH_CLIENT/SSH_TTY); otherwise it looks
+            # in the OS keyring, which this systemd user service cannot access.
+            # A synthetic SSH marker makes it use the file-based login done in a
+            # terminal. See google-antigravity/antigravity-cli#1336.
+            "SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22"
           ]
           ++ lib.optionals (cfgService.listen != null) [
             "PASEO_LISTEN=${lib.concatStringsSep "," cfgService.listen}"
