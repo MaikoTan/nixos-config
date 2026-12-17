@@ -560,11 +560,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796866492,
-        "narHash": "sha256-jp3A31k3OsFVfWxpeva2RaKho0U+FZjWq1AV9xgQvJM=",
+        "lastModified": 1796885765,
+        "narHash": "sha256-Pa8KDy0zfInqT1QcAp9sp6LXk8e047Qo+s2U0SkMUms=",
         "owner": "MaikoTan",
         "repo": "statue",
-        "rev": "ee767eaa97df5aa1fcd041c8cb72901174a36248",
+        "rev": "ad7baa95af8b2381967e444ce5e4556dac5fa0ff",
         "type": "github"
       },
       "original": {
