@@ -79,16 +79,21 @@ in
       description = "Extra arguments passed to the paseo daemon command.";
     };
 
-    # Address the daemon listens on. The default is loopback only, which the
-    # phone cannot reach; binding elsewhere requires a password (see
-    # passwordFile).
+    # Addresses the daemon listens on. The first entry is the main listener
+    # and must be loopback; the remaining entries are extra TCP listeners
+    # (comma-joined into PASEO_LISTEN). Binding elsewhere requires a password
+    # (see passwordFile).
     listen = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
+      type = lib.types.nullOr (lib.types.listOf lib.types.str);
       default = null;
-      example = "0.0.0.0:6767";
+      example = [
+        "127.0.0.1:6767"
+        "100.64.0.2:6767"
+      ];
       description = ''
-        Address the daemon listens on. Null keeps the daemon default
-        (127.0.0.1:6767, reachable only from this machine).
+        Address list the daemon listens on. Null keeps the daemon default
+        (127.0.0.1:6767, reachable only from this machine). The first entry
+        becomes the main listener; later entries are additional listeners.
       '';
     };
 
@@ -108,7 +113,8 @@ in
     (lib.mkIf cfg.enable {
       home.packages = [
         cfg.package
-      ] ++ lib.optionals cfg.desktop.enable [
+      ]
+      ++ lib.optionals cfg.desktop.enable [
         cfg.desktopPackage
       ];
     })
@@ -130,8 +136,9 @@ in
           RestartSec = "5s";
           Environment = [
             "PATH=${daemonPath}"
-          ] ++ lib.optionals (cfgService.listen != null) [
-            "PASEO_LISTEN=${cfgService.listen}"
+          ]
+          ++ lib.optionals (cfgService.listen != null) [
+            "PASEO_LISTEN=${lib.concatStringsSep "," cfgService.listen}"
           ];
           # The plaintext password only exists at runtime: sops-nix decrypts it
           # and renders it into this EnvironmentFile.

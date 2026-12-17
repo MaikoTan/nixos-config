@@ -75,9 +75,14 @@
     # backs the phone remote control.
     paseo = lib.mkIf config.maiko.hm.desktop {
       enable = true;
-      # Listen on every interface so the phone can connect directly over
-      # Tailscale or PgyVPN; the password comes from sops.
-      listen = "0.0.0.0:6767";
+      # One address per line (comma-joined for the daemon): loopback first
+      # (required by the daemon), then the Tailscale and OrayVPN addresses,
+      # so the LAN address stays closed off. The password comes from sops.
+      listen = [
+        "127.0.0.1:6767"
+        "100.113.3.26:6767" # tailscale0
+        "172.16.0.123:6767" # oray_vnc
+      ];
       passwordFile = "/run/secrets/rendered/paseo-password.env";
     };
   };
