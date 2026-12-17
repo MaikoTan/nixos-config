@@ -9,6 +9,7 @@
     ../modules/nixos/programs/default.nix
     ../modules/nixos/user/default.nix
     ../modules/nixos/sops/default.nix
+    ../modules/nixos/magpie/default.nix
     ../modules/nixos/vscode-server/default.nix
   ];
 

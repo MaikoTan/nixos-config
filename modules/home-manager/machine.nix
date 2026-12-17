@@ -72,8 +72,9 @@
 
     magpieWebKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
-      default = null;
-      example = "/run/secrets/magpie-web-key";
+      # 由 modules/nixos/magpie 从 sops 渲染，内含一行 MAGPIE_WEB_KEY=...
+      default = "/run/secrets/rendered/magpie-web-key.env";
+      example = "/run/secrets/rendered/magpie-web-key.env";
       description = ''
         Optional systemd EnvironmentFile holding a `MAGPIE_WEB_KEY=...` line,
         read by the Magpie service to keep the web page's sign-in key stable
