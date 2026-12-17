@@ -85,5 +85,7 @@
   home.packages = with pkgs; [
     obscura # Minimal browser for agents
     github-copilot-app
+    # Antigravity CLI (agy), discovered by Paseo's antigravity provider.
+    google-antigravity-cli
   ];
 }

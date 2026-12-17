@@ -88,6 +88,12 @@
       url = "github:MaikoTan/statue";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Google Antigravity CLI (agy); its overlay exposes pkgs.google-antigravity-cli.
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -118,6 +124,7 @@
           overlays = [
             inputs.angrr.overlays.default
             inputs.statix.overlays.default
+            inputs.antigravity-nix.overlays.default
           ]
           ++ import ./overlays { inherit rime-patched-pkgs; }
           ++ [
