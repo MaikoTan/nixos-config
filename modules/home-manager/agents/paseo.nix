@@ -123,8 +123,14 @@ in
       systemd.user.services.paseo = {
         Unit = {
           Description = "Paseo daemon";
-          After = [ "network.target" ];
-          Wants = [ "network.target" ];
+          After = [
+            "network.target"
+            "gpg-agent.service"
+          ];
+          Wants = [
+            "network.target"
+            "gpg-agent.service"
+          ];
         };
 
         Service = {
@@ -142,6 +148,11 @@ in
             # A synthetic SSH marker makes it use the file-based login done in a
             # terminal. See google-antigravity/antigravity-cli#1336.
             "SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22"
+            # The user's SSH keys are managed by gpg-agent (passphrase-protected
+            # keys). Without SSH_AUTH_SOCK, git's ssh cannot reach the agent and
+            # falls back to reading the key file directly, which then prompts for
+            # the passphrase (and fails, having no TTY).
+            "SSH_AUTH_SOCK=%t/gnupg/S.gpg-agent.ssh"
           ]
           ++ lib.optionals (cfgService.listen != null) [
             "PASEO_LISTEN=${lib.concatStringsSep "," cfgService.listen}"
