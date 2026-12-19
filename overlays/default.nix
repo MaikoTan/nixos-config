@@ -12,4 +12,5 @@
   (import ./node-addon-api.nix)
   (import ./kwin-scanout-opacity.nix)
   (import ./google-chrome.nix)
+  (import ./xdp-kde-nodialog.nix)
 ]

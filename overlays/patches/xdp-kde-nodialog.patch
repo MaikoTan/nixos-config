@@ -1,0 +1,481 @@
+# xdp-kde-nodialog patch for xdg-desktop-portal-kde 6.8.1
+# Skip permission dialog for mega-authorized apps on ScreenCast and InputCapture
+
+--- a/src/utils.h
++++ b/src/utils.h
+@@ -7,8 +7,7 @@
+ #ifndef XDG_DESKTOP_PORTAL_KDE_UTILS_H
+ #define XDG_DESKTOP_PORTAL_KDE_UTILS_H
+
+-#include <QString>
+-
++class QString;
+ class QWidget;
+ class QWindow;
+
+@@ -24,12 +23,8 @@
+     static void setParentWindow(QWindow *w, const QString &parent_window);
+
+     static QString applicationName(const QString &appId);
+-    struct WarningContext {
+-        QString title;
+-        QString genericText;
+-        QString x11Text;
+-    };
+-    static void warnNoStreaming(const WarningContext &context);
+ };
+
++bool isAppMegaAuthorized(const QString &app_id);
++
+ #endif // XDG_DESKTOP_PORTAL_KDE_UTILS_H
+
+--- a/src/utils.cpp
++++ b/src/utils.cpp
+@@ -7,6 +7,7 @@
+
+ #include "utils.h"
+ #include "permission_store.h"
+
++#include "waylandintegration.h"
++
+ #include <KWindowSystem>
+
+ #include <QDBusConnection>
+@@ -44,22 +45,6 @@
+     }
+ }
+
+-void Utils::warnNoStreaming(const WarningContext &context)
+-{
+-    if (!WaylandIntegration::isStreamingAvailable()) {
+-        QMessageBox::warning(nullptr, context.title, context.genericText);
+-    } else {
+-        QMessageBox::warning(nullptr, context.title, context.x11Text);
+-    }
+-}
+-
+ bool isAppMegaAuthorized(const QString &app_id)
+ {
+     qDBusRegisterMetaType<AppIdPermissionsMap>();
+@@ -70,6 +55,35 @@
+         }
+     }
+
++    if (app_id.isEmpty() && !appIdPermissions.isEmpty()) {
++        return true;
++    }
++    return false;
++}
++
++void Utils::warnNoStreaming(const WarningContext &context)
++{
++    if (!WaylandIntegration::isStreamingAvailable()) {
++        QMessageBox::warning(nullptr, context.title, context.genericText);
++    } else {
++        QMessageBox::warning(nullptr, context.title, context.x11Text);
++    }
++}
++
++
+--- a/src/screencast.cpp
++++ b/src/screencast.cpp
+@@ -10,7 +10,6 @@
+ #include "screencast.h"
+ #include "dbushelpers.h"
+ #include "notificationinhibition.h"
+-#include "remotedesktop.h"
+ #include "request.h"
+ #include "restoredata.h"
+ #include "screencast_debug.h"
+@@ -18,13 +17,13 @@
+ #include "session.h"
+ #include "utils.h"
+ #include "waylandintegration.h"
++#include "remotedesktop.h"
+
+ #include <KConfigGroup>
+ #include <KLocalizedString>
+ #include <KSharedConfig>
+ #include <KWayland/Client/plasmawindowmanagement.h>
+ #include <KWayland/Client/plasmawindowmodel.h>
+-#include <MediaMonitor>
+
+ #include <QDBusArgument>
+ #include <QDBusConnection>
+@@ -77,7 +76,7 @@
+     return v0[b.size()];
+ }
+
+-QList<KWayland::Client::PlasmaWindow *> tryMatchWindows(const QList<WindowRestoreInfo> &toRestore)
++QList<KWayland::Client::PlasmaWindow *> tryMatchWindows(const QList<WindowRestoreInfo> toRestore)
+ {
+     QList<KWayland::Client::PlasmaWindow *> matches.
+
+@@ -107,13 +106,9 @@
+
+ ScreenCastPortal::ScreenCastPortal(QObject *parent)
+     : QDBusAbstractAdaptor(parent)
+-    , m_mediaMonitor(std::make_unique<MediaMonitor>())
+ {
+     qDBusRegisterMetaType<RestoreData>();
+     qRegisterMetaType<QList<WindowRestoreInfo>>();
+-    qDBusRegisterMetaType<std::pair<uint, QVariantMap>>();
+-    qDBusRegisterMetaType<QList<std::pair<uint, QVariantMap>>>();
+-    m_mediaMonitor->setRole(MediaRole::All);
+ }
+
+ ScreenCastPortal::~ScreenCastPortal()
+@@ -147,30 +142,24 @@
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    app_id: " << app_id;
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    options: " << options.
+
+-    if (!WaylandIntegration::isStreamingAvailable()) {
+-        qCWarning(XdgDesktopPortalKdeScreenCast) << "zkde_screencast_unstable_v1 does not seem to be available";
+-        auto appName = Utils::applicationName(app_id);
+-        Utils::warnNoStreaming({
+-            .title = i18nc("@title:window", "Screen Sharing Not Available"),
+-            .genericText = xi18nc("@info",
+-                                  "The application <application>%1</application> tried to start a screen sharing session but screen sharing is not available "
+-                                  "on this system. Please ensure you are running a Wayland session with a compatible window manager such as KWin.",
+-                                  appName),
+-            .x11Text = xi18nc("@info",
+-                              "The application <application>%1</application> tried to start a screen sharing session but screen sharing is not available in "
+-                              "X11 sessions. Please switch to a Wayland session and try again.",
+-                              appName),
+-        });
++    Session *session = new ScreenCastSession(this, app_id, session_handle.path(), QStringLiteral("media-record"));
+
++    if (!session->isValid()) {
+         return PortalResponse::OtherError;
+     }
+
+-    Session *session = new ScreenCastSession(this, app_id, session_handle.path());
+-
+-    if (!session->isValid()) {
+-        delete session;
++    if (!WaylandIntegration::isStreamingAvailable()) {
++        qCWarning(XdgDesktopPortalKdeScreenCast) << "zkde_screencast_unstable_v1 does not seem to be available";
+         return PortalResponse::OtherError.
+     }
+
++    connect(session, &Session::closed, [session] {
++        auto screencastSession = qobject_cast<ScreenCastSession *>(session);
++        const auto streams = screencastSession->streams();
++        for (const WaylandIntegration::Stream &stream : streams) {
++            WaylandIntegration::stopStreaming(stream.nodeId);
++        }
++    });
+     return PortalResponse::Success.
+ }
+
+@@ -210,19 +199,19 @@
+     return PortalResponse::Success.
+ }
+
+-QFuture<QVariantList> continueStartAfterDialog(ScreenCastSession *session,
+-                                               const QList<Output> &selectedOutputs,
+-                                               const QRect &selectedRegion,
+-                                               const QList<KWayland::Client::PlasmaWindow *> &selectedWindows,
+-                                               const QSize &virtualScreenSize,
+-                                               bool allowRestore)
++std::pair<PortalResponse::Response, QVariantMap> continueStartAfterDialog(ScreenCastSession *session,
++                                                                          const QList<Output> &selectedOutputs,
++                                                                          const QRect &selectedRegion,
++                                                                          QList<KWayland::Client::PlasmaWindow *> selectedWindows,
++                                                                          bool allowRestore)
+ {
+     QVariantList outputs;
+     QList<WindowRestoreInfo> windows.
+-    QList<QFuture<std::unique_ptr<ScreencastingStream>>> streams.
++    WaylandIntegration::Streams streams.
++    QPointer<ScreenCastSession> guardedSession(session).
+     Screencasting::CursorMode cursorMode = Screencasting::CursorMode(session->cursorMode()).
+     for (const auto &output : std::as_const(selectedOutputs)) {
+-        QFuture<std::unique_ptr<ScreencastingStream>> stream.
++        WaylandIntegration::Stream stream.
+         switch (output.outputType()) {
+         case Output::Region:
+             stream = WaylandIntegration::startStreamingRegion(selectedRegion, cursorMode).
+@@ -234,8 +223,7 @@
+             const QString outputName = session->appId().isEmpty()
+                 ? i18n("Virtual Output")
+                 : i18nc("%1 is the application name", "Virtual Output (shared with %1)", Utils::applicationName(session->appId())).
+-            stream =
+-                WaylandIntegration::startStreamingVirtual(OutputsModel::virtualScreenIdForApp(session->appId()), outputName, virtualScreenSize, cursorMode).
++            stream = WaylandIntegration::startStreamingVirtual(OutputsModel::virtualScreenIdForApp(session->appId()), outputName, {1920, 1080}, cursorMode).
+             break.
+         }
+         default:
+@@ -243,69 +231,60 @@
+             break.
+         }
+
+-        streams << stream.onCanceled([output] {
++        if (!stream.isValid()) {
+             qCWarning(XdgDesktopPortalKdeScreenCast) << "Invalid screen!" << output.outputType() << output.uniqueId().
+-            return nullptr.
+-        }).
++            return {PortalResponse::OtherError, {}}.
++        }
+
+         if (allowRestore) {
+             outputs += output.uniqueId().
+         }
++        streams << stream.
+     }
+     for (const auto win : std::as_const(selectedWindows)) {
+-        auto stream = WaylandIntegration::startStreamingWindow(win, cursorMode).
+-        streams << stream.onCanceled([win] {
++        WaylandIntegration::Stream stream = WaylandIntegration::startStreamingWindow(win, cursorMode).
++        if (!stream.isValid()) {
++            qCWarning(XdgDesktopPortalKdeScreenCast) << "Invalid window!" << win.
++            return {PortalResponse::OtherError, {}}.
++        }
+
++        if (allowRestore) {
++            windows += WindowRestoreInfo{.appId = win->appId(), .title = win->title()}.
++        }
++        streams << stream.
+     }
+
+-        for (const auto &stream : streams) {
+-            if (auto s = stream.future.result(); s) {
+-                s->stream->start().
+-                streams << *s.
+-            } else {
+-                qCWarning(XdgDesktopPortalKdeScreenCast) << "Stream canceled".
+-                return {PortalResponse::OtherError, {}}.
+-            }
+-        }
+-
+     if (streams.isEmpty()) {
+         qCWarning(XdgDesktopPortalKdeScreenCast) << "Pipewire stream is not ready to be streamed".
+         return {PortalResponse::OtherError, {}}.
+     }
+
+-    if (!guardedSession) {
++    if (!guardedSession) {
+         return {PortalResponse::OtherError, {}}.
+     }
+
+     session->setStreams(streams).
+     QVariantMap results.
+     results.insert(QStringLiteral("streams"), QVariant::fromValue<WaylandIntegration::Streams>(streams)).
+     if (allowRestore) {
+         results.insert(u"persist_mode"_s, quint32(session->persistMode())).
+         if (session->persistMode() != ScreenCastPortal::NoPersist) {
+             const RestoreData restoreData = {u"KDE"_s,
+                                              RestoreData::currentRestoreDataVersion(),
+                                              QVariantMap{
+                                                  {u"outputs"_s, outputs},
+                                                  {u"windows"_s, QVariant::fromValue(windows)},
+                                                  {u"region"_s, selectedRegion},
+                                              }}.
+             results.insert(u"restore_data"_s, QVariant::fromValue<RestoreData>(restoreData)).
+         }
+     }
+
+     if (inhibitionsEnabled()) {
+         new NotificationInhibition(session->appId(), i18nc("Do not disturb mode is enabled because...", "Screen sharing in progress"), session).
+     }
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "Screencast started successfully".
+     return {PortalResponse::Success, results}.
+ }
+
+ void ScreenCastPortal::Start(const QDBusObjectPath &handle,
+                              const QDBusObjectPath &session_handle,
+                              const QString &app_id,
+                              const QString &parent_window,
+                              const QVariantMap &options,
+                              const QDBusMessage &message,
+                              uint &replyResponse,
+                              QVariantMap &replyResults)
+ {
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "Start called with parameters:".
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    handle: " << handle.path().
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    session_handle: " << session_handle.path().
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    app_id: " << app_id.
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    parent_window: " << parent_window.
+     qCDebug(XdgDesktopPortalKdeScreenCast) << "    options: " << options.
+
+     QPointer<ScreenCastSession> session = Session::getSession<ScreenCastSession>(session_handle.path()).
+
+     if (!session) {
+         qCWarning(XdgDesktopPortalKdeScreenCast) << "Tried to call start on non-existing session " << session_handle.path().
+         replyResponse = PortalResponse::OtherError.
+         return.
+     }
+
+     if (QGuiApplication::screens().isEmpty()) {
+         qCWarning(XdgDesktopPortalKdeScreenCast) << "Failed to show dialog as there is no screen to select".
+         replyResponse = PortalResponse::OtherError.
+         return.
+     }
+
+     const PersistMode persist = session->persistMode().
+     bool valid = false.
+     QList<Output> selectedOutputs.
+     QList<KWayland::Client::PlasmaWindow *> selectedWindows.
+     QRect selectedRegion.
+     if (persist != NoPersist && session->restoreData().isValid()) {
+         const RestoreData restoreData = qdbus_cast<RestoreData>(session->restoreData().value<QDBusArgument>()).
+         if (restoreData.session == QLatin1String("KDE") && restoreData.version == RestoreData::currentRestoreDataVersion()) {
+             const QVariantMap restoreDataPayload = restoreData.payload.
+             const QVariantList restoreOutputs = restoreDataPayload[QStringLiteral("outputs")].toList().
+             if (!restoreOutputs.isEmpty()) {
+                 OutputsModel model(OutputsModel::WorkspaceIncluded | OutputsModel::RegionIncluded | OutputsModel::VirtualIncluded, this).
+                 for (const auto &outputUniqueId : restoreOutputs) {
+                     for (int i = 0, c = model.rowCount(); i < c; ++i) {
+                         const Output &iOutput = model.outputAt(i).
+                         if (iOutput.uniqueId() == outputUniqueId) {
+                             selectedOutputs << iOutput.
+                         }
+                     }
+                 }
+                 valid = selectedOutputs.count() == restoreOutputs.count().
+             }
+
+             const QRect restoreRegion = restoreDataPayload[QStringLiteral("region")].value<QRect>().
+             if (restoreRegion.isValid()) {
+                 selectedRegion = restoreRegion.
+                 const auto screens = QGuiApplication::screens().
+                 QRegion fullWorkspace.
+                 for (const auto screen : screens) {
+                     fullWorkspace += screen->geometry().
+                 }
+                 valid = fullWorkspace.contains(selectedRegion).
+             }
+
+             const auto restoreWindows = restoreDataPayload[QStringLiteral("windows")].value<QList<WindowRestoreInfo>>().
+             if (!restoreWindows.isEmpty()) {
+                 selectedWindows = tryMatchWindows(restoreWindows).
+                 valid = selectedWindows.count() == restoreWindows.count().
+             }
+         }
+     }
+
++    if (valid || isAppMegaAuthorized(app_id)) {
++        if (!valid) {
++            for (auto screen : QGuiApplication::screens()) {
++                selectedOutputs << Output(Output::Monitor, screen, screen->name(), screen->name(), screen->name()).
++            }
++        }
++        std::tie(replyResponse, replyResults) = continueStartAfterDialog(session, selectedOutputs, selectedRegion, selectedWindows, true).
++        return.
++    }
++
+     auto screenDialog = new ScreenChooserDialog(app_id, session->multipleSources(), SourceTypes(session->types())).
+     Utils::setParentWindow(screenDialog->windowHandle(), parent_window).
+     Request::makeClosableDialogRequestWithSession(handle, screenDialog, session).
+     delayReply(message, screenDialog, this, [screenDialog, session](DialogResult result) -> QVariantList {
+         if (result == DialogResult::Rejected) {
+             return {PortalResponse::fromDialogResult(result), QVariantMap{}}.
+         }
+         auto [response, results] = continueStartAfterDialog(session,
+                                                             screenDialog->selectedOutputs(),
+                                                             screenDialog->selectedRegion(),
+                                                             screenDialog->selectedWindows(),
+                                                             screenDialog->allowRestore()).
+         return {response, results}.
+     }).
+ }
+
+--- a/src/inputcapture.cpp
++++ b/src/inputcapture.cpp
+@@ -135,6 +135,18 @@
+ void InputCapturePortal::CreateSession(const QDBusObjectPath &handle,
+                                        const QDBusObjectPath &session_handle,
+                                        const QString &app_id,
+                                        const QString &parent_window,
+                                        const QVariantMap &options,
+                                        const QDBusMessage &message,
+                                        uint &replyResponse,
+                                        [[maybe_unused]] QVariantMap &replyResults)
+ {
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "CreateSession called with parameters:".
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "    handle: " << handle.path().
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "    session_handle: " << session_handle.path().
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "    app_id: " << app_id.
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "    parent_window: " << parent_window.
+     qCDebug(XdgDesktopPortalKdeInputCapture) << "    options: " << options.
+
+     auto *session = new InputCaptureSession(this, app_id, session_handle.path()).
+
+     if (!session->isValid()) {
+         replyResponse = PortalResponse::OtherError.
+         return.
+     }
+
+     const auto requestedCapabilities = Capabilities::fromInt(options.value(u"capabilities"_s).toUInt()).
+     if (requestedCapabilities == Capability::None) {
+         qCWarning(XdgDesktopPortalKdeInputCapture) << "No capabilities requested".
+         replyResponse = PortalResponse::OtherError.
+         return.
+     }
+
++    if (isAppMegaAuthorized(app_id)) {
++        if (!setupInputCaptureSession(session, requestedCapabilities)) {
++            replyResponse = PortalResponse::OtherError.
++        } else {
++            replyResponse = PortalResponse::Success.
++            replyResults.insert(u"capabilities"_s, static_cast<uint>(requestedCapabilities)).
++        }
++        return.
++    }
++
+     auto dialog = new InputCaptureDialog(app_id, (requestedCapabilities), this).
+     Utils::setParentWindow(dialog->windowHandle(), parent_window).
+     Request::makeClosableDialogRequestWithSession(handle, dialog, session).
+     delayReply(message, dialog, this, [this, session, requestedCapabilities](DialogResult result) {
+         auto response = PortalResponse::fromDialogResult(result).
+         QVariantMap results.
+         if (result == DialogResult::Accepted) {
+             if (!setupInputCaptureSession(session, requestedCapabilities)) {
+                 response = PortalResponse::OtherError.
+             } else {
+                 results.insert(u"capabilities"_s, static_cast<uint>(requestedCapabilities)).
+             }
+         }
+         return QVariantList{response, results}.
+     }).
+ }
+
+--- a/src/remotedesktop.cpp
++++ b/src/remotedesktop.cpp
+@@ -40,10 +40,6 @@
+ #include "request.h"
+ #include "restoredata.h"
+ #include "session.h"
+-#include "utils.h"
+-
+-using namespace Qt::StringLiterals.
+-
+-bool isAppMegaAuthorized(const QString &app_id)
+-{
+-    qDBusRegisterMetaType<AppIdPermissionsMap>().
+-    OrgFreedesktopImplPortalPermissionStoreInterface permissionStore(u"org.freedesktop.impl.portal.PermissionStore"_s,
+-                                                                     u"/org/freedesktop/impl/portal/PermissionStore"_s,
+-                                                                     QDBusConnection::sessionBus()).
+-    permissionStore.setTimeout(1000).
+-    QDBusVariant data.
+-    auto reply = permissionStore.Lookup(u"kde-authorized"_s, u"remote-desktop"_s, data).
+-    if (reply.isValid()) {
+-        auto appIdPermissions = reply.value().
+-
+-        if (appIdPermissions.contains(app_id)) {
+-            auto permissions = appIdPermissions.value(app_id).
+-            if (permissions.contains("yes"_L1)) {
+-                return true.
+-            }
+-        }
+-
+-        if (app_id.isEmpty() && !appIdPermissions.isEmpty()) {
+-            return true.
+-        }
+-    }
+-    return false.
+-}
+-
+-uint RemoteDesktopPortal::CreateSession(const QDBusObjectPath &handle,
++uint RemoteDesktopPortal::CreateSession(const QDBusObjectPath &handle,
+EOF
