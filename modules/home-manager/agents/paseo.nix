@@ -10,30 +10,6 @@
 let
   cfg = config.programs.paseo;
   cfgService = config.services.paseo;
-
-  # The daemon spawns agent CLIs and system tools, so its PATH must be set
-  # explicitly (the default PATH of a systemd user service contains neither
-  # home-manager binaries nor the shell profile).
-  #
-  # home.path is the home-manager-path package, which aggregates home.packages
-  # and programs.* (gh, gh-f, gh-dash and friends), so it tracks the
-  # configuration without listing each package here. The system profile path is
-  # appended for ssh, plus the tools the daemon shells out to:
-  # - ps (procps): lists managed child processes; without it the daemon dies
-  #   with spawn ps ENOENT
-  # - git: worktree discovery
-  daemonPath = lib.concatStringsSep ":" (
-    [
-      "${config.home.path}/bin"
-      "/run/current-system/sw/bin"
-    ]
-    ++ lib.map (pkg: "${pkg}/bin") [
-      pkgs.procps
-      pkgs.git
-      pkgs.bash
-      pkgs.coreutils
-    ]
-  );
 in
 {
   # ── programs.paseo — CLI installation ──────────────────────────────────
@@ -135,24 +111,19 @@ in
 
         Service = {
           Type = "simple";
-          # Run in the foreground, like the dsh service; the supervisor takes
-          # care of the child processes.
-          ExecStart = "${cfgService.package}/bin/paseo daemon run ${lib.concatStringsSep " " cfgService.extraArgs}";
+          # Run via a login shell so the daemon inherits the full NixOS
+          # environment (including /run/wrappers/bin for sudo and all
+          # home-manager/system profiles).
+          ExecStart = ''${pkgs.bash}/bin/bash -lc 'exec ${cfgService.package}/bin/paseo daemon run ${lib.concatStringsSep " " cfgService.extraArgs}' '';
           Restart = "on-failure";
           RestartSec = "5s";
           Environment = [
-            "PATH=${daemonPath}"
             # agy (Antigravity CLI) only reads its token file when it detects an
             # SSH session (SSH_CONNECTION/SSH_CLIENT/SSH_TTY); otherwise it looks
             # in the OS keyring, which this systemd user service cannot access.
             # A synthetic SSH marker makes it use the file-based login done in a
             # terminal. See google-antigravity/antigravity-cli#1336.
             "SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22"
-            # The user's SSH keys are managed by gpg-agent (passphrase-protected
-            # keys). Without SSH_AUTH_SOCK, git's ssh cannot reach the agent and
-            # falls back to reading the key file directly, which then prompts for
-            # the passphrase (and fails, having no TTY).
-            "SSH_AUTH_SOCK=%t/gnupg/S.gpg-agent.ssh"
           ]
           ++ lib.optionals (cfgService.listen != null) [
             "PASEO_LISTEN=${lib.concatStringsSep "," cfgService.listen}"
