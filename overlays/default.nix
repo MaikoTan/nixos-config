@@ -11,4 +11,5 @@
   (import ./node-addon-require-builtin.nix)
   (import ./node-addon-api.nix)
   (import ./kwin-scanout-opacity.nix)
+  (import ./google-chrome.nix)
 ]

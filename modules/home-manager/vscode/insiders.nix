@@ -20,6 +20,13 @@ let
 in
 
 {
+  home.sessionVariables = {
+    # Prevent atk-bridge (AT-SPI) from loading in VS Code/Electron, avoiding
+    # SIGTRAP crashes in atk_text_get_run_attributes while keeping global
+    # AT-SPI bus alive for statue's accessibility-tree-based features.
+    NO_AT_BRIDGE = "1";
+  };
+
   programs = {
     vscode = {
       enable = true;
