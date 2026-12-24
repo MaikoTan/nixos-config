@@ -1,6 +1,6 @@
 # Global Agent Instructions
 
-Cross-project guidelines for all agent CLIs (Claude Code, OpenCode, Hermes,
+Cross-project guidelines for all agent CLIs (Claude Code, OpenCode,
 Copilot, ...). Project-specific details (build commands, architecture, layout)
 belong in each repository's own `AGENTS.md`, not here.
 

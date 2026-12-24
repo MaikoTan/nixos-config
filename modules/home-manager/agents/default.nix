@@ -8,7 +8,6 @@
 
 {
   imports = [
-    inputs.hermes-agent.homeManagerModules.default
     ./agents
     ./magpie.nix
     ./dsh.nix
@@ -36,14 +35,7 @@
       enableMcpIntegration = true;
     };
 
-    # https://hermes-agent.nousresearch.com/
-    hermes-agent = {
-      enable = true; # the hermes CLI on your PATH
-      # The Electron desktop app is only useful on a full desktop (company).
-      desktop.enable = config.maiko.hm.desktop;
-    };
-
-    # dsh (DeepSeek Agent CLI) - follows hermes-agent pattern
+    # dsh (DeepSeek Agent CLI)    
     dsh = {
       enable = true;
     };
@@ -56,11 +48,6 @@
   };
 
   services = {
-    hermes-agent = {
-      enable = true;
-      gateway.enable = true;
-      settings.model.default = "deepseek-official/deepseek-v4-flash";
-    };
     dsh = {
       enable = true;
       profile = "web";
