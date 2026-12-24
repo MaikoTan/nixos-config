@@ -17,9 +17,9 @@ in
 
   services = {
     power-profiles-daemon.enable = false;
-    scx = {
+    scx-loader = {
       enable = true;
-      scheduler = "scx_bpfland";
+      config.default_sched = "scx_bpfland";
     };
     zerotierone = {
       enable = true;

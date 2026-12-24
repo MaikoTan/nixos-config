@@ -35,7 +35,7 @@
       enableMcpIntegration = true;
     };
 
-    # dsh (DeepSeek Agent CLI)    
+    # dsh (DeepSeek Agent CLI)
     dsh = {
       enable = true;
     };

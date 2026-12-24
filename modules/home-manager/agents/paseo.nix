@@ -114,7 +114,7 @@ in
           # Run via a login shell so the daemon inherits the full NixOS
           # environment (including /run/wrappers/bin for sudo and all
           # home-manager/system profiles).
-          ExecStart = ''${pkgs.bash}/bin/bash -lc 'exec ${cfgService.package}/bin/paseo daemon run ${lib.concatStringsSep " " cfgService.extraArgs}' '';
+          ExecStart = "${pkgs.bash}/bin/bash -lc 'exec ${cfgService.package}/bin/paseo daemon run ${lib.concatStringsSep " " cfgService.extraArgs}' ";
           Restart = "on-failure";
           RestartSec = "5s";
           Environment = [
