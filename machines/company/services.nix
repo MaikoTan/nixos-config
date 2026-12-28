@@ -1,7 +1,6 @@
 {
   inputs,
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -20,9 +19,6 @@ in
     scx-loader = {
       enable = true;
       config.default_sched = "scx_bpfland";
-    };
-    zerotierone = {
-      enable = true;
     };
     tailscale = {
       enable = true;
@@ -133,23 +129,8 @@ in
     };
   };
 
-  # ZeroTier's default MTU is 2800, which causes issues on Windows side. Set it to 1280 to be safe.
-  # This systemd.network config name is taken from nixpkgs, see
-  # https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/zerotierone.nix
   systemd = {
-    network.links."50-zerotier".linkConfig.MTUBytes = 1280;
-
     services = {
-      zerotierone = {
-        preStart = lib.mkAfter ''
-          if [ -f "${config.sops.secrets.zerotierNetworks.path}" ]; then
-            for netid in $(cat "${config.sops.secrets.zerotierNetworks.path}"); do
-              touch "/var/lib/zerotier-one/networks.d/$netid.conf"
-            done
-          fi
-        '';
-      };
-
       # nix build processes all live in the /system.slice/nix-daemon.service
       # cgroup (daemon mode; "nix store ping" reports Store URL: daemon). Cap
       # that cgroup's memory: above MemoryHigh the kernel reclaims and throttles
@@ -180,11 +161,6 @@ in
   };
 
   sops.secrets = {
-    zerotierNetworks = {
-      sopsFile = ../../secrets/network_bridges.yaml;
-      key = "zerotier/networks";
-    };
-
     # randamu 的 pixiv refresh token，通过 systemd LoadCredential 注入服务
     pixivRefreshToken = {
       sopsFile = ../../secrets/randamu.yaml;
