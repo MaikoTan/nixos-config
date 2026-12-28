@@ -25,6 +25,12 @@ in
   github-copilot-app = prev.github-copilot-app.overrideAttrs (oldAttrs: {
     inherit (pkg) version src;
 
+    # 新版 deb 的 native-plugins 里新增了
+    # libgithub_app_linux_pulse_plugin.so，它依赖 libpulse.so.0 与
+    # libpulse-simple.so.0；上游 buildInputs 没有脉冲库，autoPatchelfHook
+    # 会因缺少依赖而失败，这里补上。
+    buildInputs = (oldAttrs.buildInputs or [ ]) ++ [ final.libpulseaudio ];
+
     # Mitigate WebKit rendering stalls: the app overwrites the WEBKIT_*
     # variables with setenv() on startup, which forces WebKit back to
     # software rendering (HeadedCompositor spinning, CPU pinned at 100%).
