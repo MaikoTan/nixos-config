@@ -25,6 +25,13 @@
       url = "https://github.com/MaikoTan/nixos-config";
       nodeRuntimes = [ "node24" ];
     };
+    hogtied = {
+      enable = true;
+      name = "company-nixos";
+      tokenFile = config.sops.secrets.hogtiedGitHubRunnerToken.path;
+      url = "https://github.com/MaikoTan/hogtied";
+      nodeRuntimes = [ "node24" ];
+    };
   };
 
   sops.secrets = {
@@ -40,6 +47,10 @@
     nixosGithubToken = {
       sopsFile = ../../secrets/github_tokens.yaml;
       key = "nixos_github_runner";
+    };
+    hogtiedGitHubRunnerToken = {
+      sopsFile = ../../secrets/github_tokens.yaml;
+      key = "hogtied_github_runner";
     };
   };
 
